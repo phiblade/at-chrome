@@ -1,3 +1,4 @@
+import { isPullDiff } from "../src/diff.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -33,4 +34,11 @@ test("carries multiline import state and exits it at the next declaration", () =
 test("activates on repository blob paths only", () => {
   for (const path of ["/org/repo/blob/main/a.at", "/org/repo/blob/feature/rooms/src/a%20b.at"]) assert(atBlob(path));
   for (const path of ["/org/repo/pull/1/files", "/org/repo/tree/main/a.at", "/org/repo/blob/main/README.md", "/org/repo/edit/main/a.at"]) assert(!atBlob(path));
+});
+
+test("recognizes PR diffs and per-commit diffs", () => {
+  for (const suffix of ["files", "files/", "changes", "changes/12ab34c", "commits/12ab34c"])
+    assert(isPullDiff("/org/repo/pull/12/" + suffix));
+  for (const path of ["/org/repo/pull/12", "/org/repo/pull/12/commits", "/org/repo/issues/12", "/org/repo/pulls/files"])
+    assert(!isPullDiff(path));
 });

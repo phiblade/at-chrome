@@ -1,6 +1,6 @@
 # At syntax for GitHub
 
-Read `.at` files on GitHub in color. The extension runs the At VS Code TextMate grammar in your browser and uses GitHub’s theme colors. Open a file in the Code tab, or follow a file link from elsewhere in the repository. [Try a public At file](https://github.com/phiblade/at/blob/main/examples/count-lines/main.at)
+Read `.at` files on GitHub in color. The extension runs the At VS Code TextMate grammar in your browser and uses GitHub’s theme colors. Open a file in the Code tab or review its diff in a pull request’s **Files changed** tab. [Example file](https://github.com/phiblade/at/blob/main/examples/count-lines/main.at) · [Example PR diff](https://github.com/phiblade/at/pull/11/files#diff-06f5937b9a21388d804b4311fc864b2ebd7c0fea863f5fff8e8dfc25313366e6)
 
 ## Install in Chrome
 
@@ -13,11 +13,11 @@ Keep that folder on disk. To update, pull the repository or replace the extracte
 
 ## Scope and privacy
 
-Chrome grants the content script access to `https://github.com/*` so following a link into an At file also works during GitHub’s client-side navigation. Highlighting activates only on ordinary repository `blob` paths ending in `.at`. Public and signed-in private file views use the same code. Pull request diffs, editors, gists, and GitHub Enterprise hosts are outside this version.
+Chrome grants the content script access to `https://github.com/*` so following a link into an At file also works during GitHub’s client-side navigation. It colors ordinary `.at` file views and the changed lines and surrounding context in unified and split PR diffs. Public and signed-in private repositories use the same code. GitHub keeps its own colors for diff markers, review comments, and other file types.
 
 The content script includes the grammar, a TextMate tokenizer, and a JavaScript regex engine. Highlighting makes no network requests. The extension has no backend, telemetry, storage, account integration, or background service. It reads the file GitHub has already displayed and sets browser highlight ranges on its existing text. Selection, copying, and line anchors continue to use GitHub’s original DOM.
 
-For partially mounted files, the renderer uses preceding lines from GitHub’s embedded page data when they match the visible file. It leaves unsupported views in GitHub’s own colors. Tokenization is bounded at 20,000 lines and 20,000 UTF-16 code units per line to keep large or minified files responsive.
+On a diff, the tokenizer tracks old and new line numbers separately and starts fresh after a gap in the displayed source. Expand more context to include the opening lines of a multiline construct. For partially mounted file views, the renderer uses preceding lines from GitHub’s embedded page data when they match the visible file. It leaves unsupported views in GitHub’s own colors. Tokenization is bounded at 20,000 lines and 20,000 UTF-16 code units per line to keep large or minified files responsive.
 
 ## Development
 
@@ -31,7 +31,7 @@ npm test
 npm run test:live
 ```
 
-The default browser test installs the actual extension in a temporary Chromium profile and serves a local fixture under a GitHub file URL. It exercises highlighting, client-side navigation, nested text nodes, recycled rows, and copying. The live smoke test opens a pinned public At file. Set `CHROME_BIN` to a compatible local Chromium 137+ executable to use it for these tests. In a managed browser that prohibits unpacked extensions, `npm run test:harness` exercises the packaged renderer on the fixture without installing it.
+The default browser test installs the actual extension in a temporary Chromium profile and serves a local fixture under a GitHub file URL. It exercises highlighting, client-side navigation, nested text nodes, recycled rows, and copying. The live smoke test opens a pinned public At file and both layouts of a public PR containing an At diff. Set `CHROME_BIN` to a compatible local Chromium 137+ executable to use it for these tests. In a managed browser that prohibits unpacked extensions, `npm run test:harness` exercises the packaged renderer on the fixture without installing it.
 
 ## Grammar and artwork
 

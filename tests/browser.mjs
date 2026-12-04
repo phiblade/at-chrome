@@ -57,6 +57,13 @@ try {
     await waitFor("keyword", "import");
     assert((await groups()).function.includes("fgetc"));
     console.log("Public GitHub blob highlighted:", sample);
+    for (const layout of ["unified", "split"]) {
+      const url = base + "/pull/11/files?diff=" + layout;
+      const diff = await page.goto(url, {waitUntil: "domcontentloaded"});
+      assert.equal(diff?.status(), 200);
+      await waitFor("function", "readLast");
+      console.log("Public GitHub PR diff highlighted:", url);
+    }
   } else {
     const requests = [];
     await page.route("https://github.com/**", route => {
@@ -124,8 +131,45 @@ try {
     }, partial);
     await waitFor("type", "Point");
     assert(!(await groups()).type.includes("World"));
+    // The old and new files have independent multiline import state. Their
+    // first visible lines may be far from line one, or separated by a hidden hunk.
+    const table = (path, body) => `<div class="js-file" data-tagsearch-path="${path}">
+      <table class="js-diff-table"><tbody>${body}</tbody></table></div>`;
+    const num = (side, n) => n ? `<td class="blob-num" id="diff-test${side}${n}" data-line-number="${n}"></td>`
+      : '<td class="blob-num empty-cell"></td>';
+    const classic = (marker, code, side = "") => `<td class="js-file-line" ${side && `data-split-side="${side}"`}>
+      <span class="blob-code-inner" data-code-marker="${marker}">${code}</span></td>`;
+    const unified = (left, right, marker, code) => "<tr>" + num("L", left) + num("R", right)
+      + classic(marker, code) + "</tr>";
+    const split = "<tr>" + num("L", 9) + classic("-", "import old:", "left")
+      + num("R", 15) + classic("+", "struct New", "right") + "</tr><tr>"
+      + num("L", 10) + classic("-", "    LeftOnly,", "left") + num("R", 16)
+      + classic("+", "    RightOnly,", "right") + "</tr>";
+    const diffHtml = table("old.at", split) + table("game.at", unified(41, 50, " ", "import shared:")
+      + unified(42, 51, " ", "    Item,") + unified(0, 72, "+", "    AfterGap,")
+      + unified(60, 0, "-", "lose()") + unified(0, 73, "+", "gain()"))
+      + table("other.c", unified(1, 1, " ", "struct IgnoreMe"));
+    await page.evaluate(() => history.pushState({}, "", "/phiblade/at/pull/11/files"));
+    await page.locator("#file").evaluate((el, html) => { el.innerHTML = html; }, diffHtml);
+    await waitFor("function", "gain");
+    const diffColors = await groups();
+    assert(diffColors.function.includes("lose"));
+    assert(diffColors.type.includes("RightOnly") && diffColors.type.includes("AfterGap"));
+    assert(!["LeftOnly", "Item", "IgnoreMe"].some(name => diffColors.type.includes(name)));
+    // GitHub's React viewer uses the table label for the path. Only the inner
+    // code text may be painted; the marker, line number, and review are UI.
+    const modern = '<table data-diff-anchor="diff-file" aria-label="Diff for: src/game.at"><tbody>' +
+      '<tr><td class="diff-line-number"><code></code></td><td class="diff-line-number"><code>7</code></td>' +
+      '<td class="diff-text-cell" data-line-anchor="diff-fileR7"><code class="diff-text addition">' +
+      '<span class="diff-text-marker">+</span><span class="diff-text-inner">struct Modern</span></code></td></tr>' +
+      '<tr><td>struct ReviewComment</td></tr></tbody></table>';
+    await page.locator("#file").evaluate((el, html) => el.insertAdjacentHTML("beforeend", html), modern);
+    await waitFor("type", "Modern");
+    assert(!(await groups()).type.includes("ReviewComment"));
+    await page.locator("#file").evaluate(el => el.replaceChildren());
+    await page.waitForFunction(() => !CSS.highlights.has("phiblade-at-keyword"));
     assert.equal(requests.length, 1, "the fixture should receive only its initial document request");
-    console.log("Blob rendering, editing, SPA navigation, virtual rows, and source preservation passed.");
+    console.log("File views, PR diffs, SPA navigation, virtual rows, and source preservation passed.");
   }
 } catch (error) {
   console.error("Blob view", page.url(), await page.title(), "highlight groups", Object.keys(await groups()));

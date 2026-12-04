@@ -1,14 +1,17 @@
 import { loadGrammar, colorFor } from "./grammar.js";
 import { atBlob, cells, readCell, embeddedLines, addRanges } from "./blob.js";
+import { isPullDiff, diffCells, diffMetadata, paintDiff } from "./diff.js";
 
 const prefix = "phiblade-at-";
+let watched = cells;
 const observer = new MutationObserver(records => {
   if (records.some(record => {
-    if (record.type === "attributes" && record.target.matches(cells)) return true;
+    if (record.type === "attributes")
+      return record.target.matches(watched === diffCells ? diffMetadata : cells);
     const target = record.target.parentElement;
-    if (target?.closest(cells) || record.target.closest?.(cells)) return true;
+    if (target?.closest(watched) || record.target.closest?.(watched)) return true;
     return [...record.addedNodes, ...record.removedNodes].some(node =>
-      node.nodeType === Node.ELEMENT_NODE && (node.matches(cells) || node.querySelector(cells)));
+      node.nodeType === Node.ELEMENT_NODE && (node.matches(watched) || node.querySelector(watched)));
   })) schedule();
 });
 let path;
@@ -36,6 +39,11 @@ function schedule() {
 }
 
 async function paint(version) {
+  if (isPullDiff(path)) {
+    const groups = await paintDiff(grammar ??= loadGrammar(), () => version === revision);
+    if (groups && version === revision) publish(groups);
+    return;
+  }
   const rows = Array.from(document.querySelectorAll(cells), cell => ({
     index: Number(cell.dataset.lineNumber ?? cell.id.slice(2)) - 1,
     ...readCell(cell),
@@ -68,6 +76,10 @@ async function paint(version) {
       sliceStart = performance.now();
     }
   }
+  publish(groups);
+}
+
+function publish(groups) {
   clear();
   for (const [kind, group] of groups) {
     const name = prefix + kind;
@@ -85,8 +97,10 @@ function navigate() {
   pending = 0;
   cache = [];
   clear();
-  if (!atBlob(path)) return;
-  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributeFilter: ["data-line-number", "id"] });
+  watched = isPullDiff(path) ? diffCells : cells;
+  if (watched === cells && !atBlob(path)) return;
+  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true,
+    attributeFilter: ["data-line-number", "data-file-path", "data-tagsearch-path", "aria-label", "data-line-anchor", "id"] });
   schedule();
 }
 
