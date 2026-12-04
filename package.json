@@ -1,0 +1,21 @@
+{
+  "name": "at-chrome",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/grammar.test.mjs && node tests/browser.mjs",
+    "test:live": "node tests/browser.mjs --live",
+    "test:harness": "node tests/browser.mjs --harness"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.2",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.4.0"
+  }
+}

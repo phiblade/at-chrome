@@ -1,0 +1,9 @@
+::highlight(phiblade-at-comment) { color: var(--color-prettylights-syntax-comment, var(--fgColor-muted, #656d76)); }
+::highlight(phiblade-at-keyword) { color: var(--color-prettylights-syntax-keyword, var(--fgColor-danger, #cf222e)); }
+::highlight(phiblade-at-string) { color: var(--color-prettylights-syntax-string, var(--fgColor-accent, #0a3069)); }
+::highlight(phiblade-at-escape) { color: var(--color-prettylights-syntax-constant, var(--fgColor-accent, #0550ae)); }
+::highlight(phiblade-at-constant) { color: var(--color-prettylights-syntax-constant, var(--fgColor-accent, #0550ae)); }
+::highlight(phiblade-at-type) { color: var(--color-prettylights-syntax-variable, var(--fgColor-attention, #953800)); }
+::highlight(phiblade-at-function) { color: var(--color-prettylights-syntax-entity, var(--fgColor-done, #8250df)); }
+::highlight(phiblade-at-namespace) { color: var(--color-prettylights-syntax-variable, var(--fgColor-attention, #953800)); }
+::highlight(phiblade-at-property) { color: var(--color-prettylights-syntax-constant, var(--fgColor-accent, #0550ae)); }

@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const extension = fileURLToPath(new URL("../extension/", import.meta.url));
+const live = process.argv.includes("--live");
+const harness = process.argv.includes("--harness");
+const context = await chromium.launchPersistentContext("", {
+  channel: "chromium",
+  executablePath: process.env.CHROME_BIN || undefined,
+  headless: true,
+  ignoreDefaultArgs: ["--disable-extensions"],
+  args: harness ? [] : ["--enable-unsafe-extension-debugging"],
+});
+const base = "https://github.com/phiblade/at";
+const sample = base + "/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/examples/count-lines/main.at";
+const page = await context.newPage();
+const groups = () => page.evaluate(() =>
+  Object.fromEntries([...CSS.highlights].filter(([k]) => k.startsWith("phiblade-at-"))
+    .map(([k, v]) => [k.slice(12), Array.from(v, r => r.toString())])));
+const waitFor = (kind, text) => page.waitForFunction(([kind, text]) =>
+  Array.from(CSS.highlights.get("phiblade-at-" + kind) ?? [], r => r.toString()).includes(text),
+  [kind, text], {timeout: 15000});
+const rows = lines => '<div aria-hidden="true"><div class="react-code-lines">' + lines.map(([n, html]) =>
+  `<div class="react-code-line-contents"><div id="LC${n}" data-testid="code-cell" data-line-number="${n}">${html}</div></div>`
+) .join("") + '</div></div>';
+const example = rows([[1, "import stdio"], [2, "struct <span>Po</span>int: x: I64"],
+  [3, 'get := () => "🎻&lt;b&gt;" # hi'], [4, ""]]);
+
+try {
+  if (harness) {
+    // Exercise the shipped renderer without installing an extension in managed Chromium.
+    // Only replace the local resource URL, and leave the page and browser APIs intact.
+    const wasm = await readFile(extension + "onig.wasm");
+    const url = "data:application/wasm;base64," + wasm.toString("base64");
+    const bundle = await readFile(extension + "content.js", "utf8");
+    await page.addInitScript({content:
+      `globalThis.chrome.runtime = { getURL: () => ${JSON.stringify(url)} };
+       document.addEventListener("DOMContentLoaded", () => { ${bundle}\n }, { once: true });`});
+
+  } else {
+    const session = await context.browser().newBrowserCDPSession();
+    const { id } = await session.send("Extensions.loadUnpacked", {path: extension});
+    assert(id, "Chromium must install the unpacked extension");
+  }
+
+  if (live) {
+    await page.goto(sample, { waitUntil: "domcontentloaded" });
+    if (harness) await page.addStyleTag({path: extension + "colors.css"});
+    await waitFor("keyword", "import");
+    assert((await groups()).function.includes("fgetc"));
+    console.log("Public GitHub blob highlighted:", sample);
+  } else {
+    const requests = [];
+    await page.route("https://github.com/**", route => {
+      requests.push([route.request().method(), route.request().url()]);
+      return route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><title>Blob fixture</title><div id="file"></div>',
+        headers: harness ? {} : {"Content-Security-Policy": "default-src 'none'; style-src 'self'"},
+      });
+    });
+    await page.goto(base);
+    if (harness) await page.addStyleTag({path: extension + "colors.css"});
+    await page.locator("#file").evaluate((el, html) => { el.innerHTML = html; }, example);
+    assert.deepEqual(await groups(), {});
+    await page.evaluate(() => history.pushState({}, "", "/phiblade/at/blob/feature/rooms/src/test.at#L2"));
+    await waitFor("keyword", "struct");
+    await waitFor("comment", "# hi");
+    assert((await groups()).type.includes("Po")); // token crosses a nested span
+    const original = await page.locator("#LC3").textContent();
+    assert.equal(original, 'get := () => "🎻<b>" # hi');
+    assert.equal(await page.locator("#LC3").innerHTML(), 'get := () =&gt; "🎻&lt;b&gt;" # hi');
+    assert.equal(await page.locator("#LC2 span").count(), 1);
+    assert.equal(await page.locator("#LC3").evaluate(el => {
+      const selection = getSelection();
+      selection.selectAllChildren(el);
+      return selection.toString();
+    }), original);
+
+    // Reuse a row and replace a whole file during client-side navigation.
+    await page.locator("#LC3").evaluate(el => { el.firstChild.data = "return 123"; });
+    await waitFor("constant", "123");
+    assert(!(await groups()).comment);
+    const legacy = '<table><tr><td class="blob-num">1</td><td id="LC1" class="js-file-line">unless ok: return 0</td></tr></table>';
+    await page.locator("#file").evaluate((el, html) => { el.innerHTML = html; }, legacy);
+    await waitFor("keyword", "unless");
+    await page.evaluate(() => history.pushState({}, "", "/phiblade/at/blob/main/README.md"));
+    await page.waitForFunction(() => !CSS.highlights.has("phiblade-at-keyword"));
+    await page.goBack();
+    await waitFor("keyword", "unless");
+
+    // A virtualized window needs the offscreen opening line of a multiline import.
+    const partial = rows([[2, "    World,"], [3, "struct Point: x: I64"]]);
+    await page.locator("#file").evaluate((el, html) => {
+      const data = document.createElement("script");
+      data.type = "application/json";
+      data.dataset.target = "react-app.embeddedData";
+      data.textContent = JSON.stringify({payload: {codeViewBlobLayoutRoute: {
+        path: "src/test.at", StyledBlob: {rawLines: ["import flecs:", "    World,", "struct Point: x: I64"]},
+      }}});
+      el.innerHTML = html;
+      el.append(data);
+    }, partial);
+    await waitFor("type", "Point");
+    assert(!(await groups()).type.includes("World"));
+    assert.equal(requests.length, 1, "the fixture should receive only its initial document request");
+    console.log("Blob rendering, editing, SPA navigation, virtual rows, and source preservation passed.");
+  }
+} finally {
+  await context.close();
+}

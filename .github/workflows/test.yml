@@ -1,0 +1,20 @@
+name: Test extension
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build && git diff --exit-code -- extension
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm test
+      - name: Open a public At file on GitHub
+        if: github.event_name != 'pull_request'
+        run: npm run test:live

@@ -1,1 +1,38 @@
-# at-chrome
+# At syntax for GitHub
+
+Read `.at` files on GitHub in color. The extension runs the At VS Code TextMate grammar in your browser and uses GitHub’s theme colors. Open a file in the Code tab, or follow a file link from elsewhere in the repository. [Try a public At file](https://github.com/phiblade/at/blob/main/examples/count-lines/main.at)
+
+## Install in Chrome
+
+1. Clone this repository or download and extract its ZIP. [Download ZIP](https://github.com/phiblade/at-chrome/archive/refs/heads/main.zip)
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the **extension** folder inside the checkout. It contains `manifest.json` and the built tokenizer.
+4. Refresh an open GitHub tab and open a `.at` file. Keywords such as `import` and `return` will pick up the theme’s keyword color.
+
+Keep that folder on disk. To update, pull the repository or replace the extracted files, click **Reload** on the extension card, and refresh the GitHub tab. Installation requires a Chrome profile that allows unpacked extensions.
+
+## Scope and privacy
+
+Chrome grants the content script access to `https://github.com/*` so following a link into an At file also works during GitHub’s client-side navigation. Highlighting activates only on ordinary repository `blob` paths ending in `.at`. Public and signed-in private file views use the same code. Pull request diffs, editors, gists, and GitHub Enterprise hosts are outside this version.
+
+The only resource the renderer loads is the extension’s bundled Oniguruma binary. The extension has no backend, telemetry, storage, account integration, or background service. It reads the file GitHub has already displayed and sets browser highlight ranges on its existing text. Selection, copying, and line anchors continue to use GitHub’s original DOM.
+
+For partially mounted files, the renderer uses preceding lines from GitHub’s embedded page data when they match the visible file. It leaves unsupported views in GitHub’s own colors. Tokenization is bounded at 20,000 lines and 20,000 UTF-16 code units per line to keep large or minified files responsive.
+
+## Development
+
+Use Node.js 22 or newer. The checked-in `extension/` folder is ready to install. To rebuild and run the tests:
+
+```sh
+npm ci
+npm run build
+npx playwright-core install chromium
+npm test
+npm run test:live
+```
+
+The default browser test installs the actual extension in a temporary Chromium profile and serves a local fixture under a GitHub file URL. It exercises highlighting, client-side navigation, nested text nodes, recycled rows, and copying. The live smoke test opens a pinned public At file. Set `CHROME_BIN` to a compatible local Chromium 137+ executable to use it for these tests. In a managed browser that prohibits unpacked extensions, `npm run test:harness` exercises the packaged renderer on the fixture with a local WASM resource stand-in.
+
+## Grammar and artwork
+
+`grammar/at.tmLanguage.json` is an unchanged copy of the At VS Code grammar at revision `69024dd`. Refresh it by copying `editors/vscode/syntaxes/at.tmLanguage.json` from an At checkout, updating this revision, rebuilding, and running the tests. The icons are scaled copies of the PhiBlade artwork in that extension. Runtime dependency notices ship in `extension/notices/`. [At grammar](https://github.com/phiblade/at/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/editors/vscode/syntaxes/at.tmLanguage.json) · [PhiBlade artwork](https://github.com/phiblade/at/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/editors/vscode/phiblade.jpg)
