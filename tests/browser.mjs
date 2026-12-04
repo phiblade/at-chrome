@@ -97,6 +97,11 @@ try {
     await page.locator("#LC3").evaluate(el => { el.firstChild.data = "return 123"; });
     await waitFor("constant", "123");
     assert(!(await groups()).comment);
+    // GitHub also serves a nonvirtualized layout with only an LC id on each source line.
+    const fullFile = '<div class="react-code-lines"><div class="react-no-virtualization-wrapper">' +
+      '<div id="LC1" class="react-code-text react-file-line">enum Status:</div></div></div>';
+    await page.locator("#file").evaluate((el, html) => { el.innerHTML = html; }, fullFile);
+    await waitFor("keyword", "enum");
     const legacy = '<table><tr><td class="blob-num">1</td><td id="LC1" class="js-file-line">unless ok: return 0</td></tr></table>';
     await page.locator("#file").evaluate((el, html) => { el.innerHTML = html; }, legacy);
     await waitFor("keyword", "unless");
