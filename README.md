@@ -15,7 +15,7 @@ Keep that folder on disk. To update, pull the repository or replace the extracte
 
 Chrome grants the content script access to `https://github.com/*` so following a link into an At file also works during GitHub’s client-side navigation. Highlighting activates only on ordinary repository `blob` paths ending in `.at`. Public and signed-in private file views use the same code. Pull request diffs, editors, gists, and GitHub Enterprise hosts are outside this version.
 
-The only resource the renderer loads is the extension’s bundled Oniguruma binary. The extension has no backend, telemetry, storage, account integration, or background service. It reads the file GitHub has already displayed and sets browser highlight ranges on its existing text. Selection, copying, and line anchors continue to use GitHub’s original DOM.
+The content script carries the grammar and its Oniguruma binary together. Highlighting makes no network requests. The extension has no backend, telemetry, storage, account integration, or background service. It reads the file GitHub has already displayed and sets browser highlight ranges on its existing text. Selection, copying, and line anchors continue to use GitHub’s original DOM.
 
 For partially mounted files, the renderer uses preceding lines from GitHub’s embedded page data when they match the visible file. It leaves unsupported views in GitHub’s own colors. Tokenization is bounded at 20,000 lines and 20,000 UTF-16 code units per line to keep large or minified files responsive.
 
@@ -31,7 +31,7 @@ npm test
 npm run test:live
 ```
 
-The default browser test installs the actual extension in a temporary Chromium profile and serves a local fixture under a GitHub file URL. It exercises highlighting, client-side navigation, nested text nodes, recycled rows, and copying. The live smoke test opens a pinned public At file. Set `CHROME_BIN` to a compatible local Chromium 137+ executable to use it for these tests. In a managed browser that prohibits unpacked extensions, `npm run test:harness` exercises the packaged renderer on the fixture with a local WASM resource stand-in.
+The default browser test installs the actual extension in a temporary Chromium profile and serves a local fixture under a GitHub file URL. It exercises highlighting, client-side navigation, nested text nodes, recycled rows, and copying. The live smoke test opens a pinned public At file. Set `CHROME_BIN` to a compatible local Chromium 137+ executable to use it for these tests. In a managed browser that prohibits unpacked extensions, `npm run test:harness` exercises the packaged renderer on the fixture without installing it.
 
 ## Grammar and artwork
 

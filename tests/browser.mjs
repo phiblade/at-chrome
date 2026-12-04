@@ -28,21 +28,26 @@ const rows = lines => '<div aria-hidden="true"><div class="react-code-lines">' +
 const example = rows([[1, "import stdio"], [2, "struct <span>Po</span>int: x: I64"],
   [3, 'get := () => "🎻&lt;b&gt;" # hi'], [4, ""]]);
 
+const diagnostics = await context.newCDPSession(page);
+diagnostics.on("Runtime.exceptionThrown", ({exceptionDetails}) =>
+  console.error(exceptionDetails.exception?.description || exceptionDetails.text));
+diagnostics.on("Runtime.consoleAPICalled", ({type, args}) => {
+  if (type === "warning" || type === "error") console.error(...args.map(arg => arg.value ?? arg.description));
+});
+await diagnostics.send("Runtime.enable");
+
 try {
   if (harness) {
-    // Exercise the shipped renderer without installing an extension in managed Chromium.
-    // Only replace the local resource URL, and leave the page and browser APIs intact.
-    const wasm = await readFile(extension + "onig.wasm");
-    const url = "data:application/wasm;base64," + wasm.toString("base64");
+    // The managed-browser harness runs the shipped JS without an extension install.
     const bundle = await readFile(extension + "content.js", "utf8");
     await page.addInitScript({content:
-      `globalThis.chrome.runtime = { getURL: () => ${JSON.stringify(url)} };
-       document.addEventListener("DOMContentLoaded", () => { ${bundle}\n }, { once: true });`});
+      `document.addEventListener("DOMContentLoaded", () => { ${bundle}\n }, { once: true });`});
 
   } else {
     const session = await context.browser().newBrowserCDPSession();
     const { id } = await session.send("Extensions.loadUnpacked", {path: extension});
     assert(id, "Chromium must install the unpacked extension");
+    console.log("Installed unpacked extension", id);
   }
 
   if (live) {
@@ -108,6 +113,9 @@ try {
     assert.equal(requests.length, 1, "the fixture should receive only its initial document request");
     console.log("Blob rendering, editing, SPA navigation, virtual rows, and source preservation passed.");
   }
+} catch (error) {
+  console.error("Blob view", page.url(), "highlight groups", Object.keys(await groups()));
+  throw error;
 } finally {
   await context.close();
 }
