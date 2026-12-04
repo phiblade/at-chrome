@@ -166,6 +166,34 @@ try {
     await page.locator("#file").evaluate((el, html) => el.insertAdjacentHTML("beforeend", html), modern);
     await waitFor("type", "Modern");
     assert(!(await groups()).type.includes("ReviewComment"));
+
+    // Signed-in /changes uses data attributes on each cell and on the code's
+    // inner element. Exercise this without depending on generated CSS classes.
+    await page.evaluate(() => history.pushState({}, "", "/phiblade/at/pull/11/changes"));
+    const gutter = (side, n) => n
+      ? `<td data-diff-cell="line-number" data-diff-side="${side}" data-line-number="${n}">${n}</td>`
+      : `<td data-diff-cell="empty" data-diff-side="${side}"></td>`;
+    const codeCell = (side, n, text, marker) => `<td data-diff-cell="text" data-line-number="${n}" data-diff-side="${side}">
+      <code><span data-diff-text-marker="true">${marker}</span><div data-diff-text-inner="true">${text}</div></code></td>`;
+    const addition = (n, text) => "<tr>" + gutter("left", 0) + gutter("right", n) + codeCell("right", n, text, "+") + "</tr>";
+    const section = (path, body) => `<section role="region">
+      <div data-diff-header-wrapper><h3><a><code>&lrm;${path}&lrm;</code></a></h3></div>
+      <table role="grid"><tbody>${body}</tbody></table></section>`;
+    const hunk = '<tr><td data-diff-cell="hunk"><code><div data-diff-text-inner="true">struct Hunk</div></code></td></tr>';
+    const pair = "<tr>" + gutter("left", 4) + codeCell("left", 4, "import old:", "-")
+      + gutter("right", 6) + codeCell("right", 6, "struct Revised:", "+") + "</tr><tr>"
+      + gutter("left", 5) + codeCell("left", 5, "    OldMember,", "-")
+      + gutter("right", 7) + codeCell("right", 7, "    NewMember,", "+") + "</tr>";
+    await page.locator("#file").evaluate((el, html) => { el.innerHTML = html; },
+      section("src/example.at", hunk + addition(1, "import math") + addition(2, "") + addition(3, "struct Sample:") + pair)
+      + section("src/plain.c", addition(1, "struct Ignored")));
+    await waitFor("type", "Sample");
+    const adapted = await groups();
+    assert(adapted.keyword.includes("import") && adapted.type.includes("NewMember"));
+    assert(!["OldMember", "Ignored", "Hunk"].some(name => adapted.type.includes(name)));
+    const inSource = await page.evaluate(() => [...CSS.highlights.get("phiblade-at-keyword")].every(
+      r => r.startContainer.parentElement.closest('[data-diff-cell="text"] [data-diff-text-inner]')));
+    assert(inSource);
     await page.locator("#file").evaluate(el => el.replaceChildren());
     await page.waitForFunction(() => !CSS.highlights.has("phiblade-at-keyword"));
     assert.equal(requests.length, 1, "the fixture should receive only its initial document request");

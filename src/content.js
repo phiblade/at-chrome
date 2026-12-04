@@ -100,7 +100,8 @@ function navigate() {
   watched = isPullDiff(path) ? diffCells : cells;
   if (watched === cells && !atBlob(path)) return;
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true,
-    attributeFilter: ["data-line-number", "data-file-path", "data-tagsearch-path", "aria-label", "data-line-anchor", "id"] });
+    attributeFilter: ["data-line-number", "data-file-path", "data-tagsearch-path", "aria-label", "data-line-anchor",
+      "data-diff-cell", "data-diff-side", "id"] });
   schedule();
 }
 

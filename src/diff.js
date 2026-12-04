@@ -1,10 +1,11 @@
 import { readCell, addRanges } from "./blob.js";
 import { colorFor } from "./grammar.js";
 
-const tables = 'table.js-diff-table, table[data-diff-anchor], table[aria-label^="Diff for: "]';
-const source = 'td.js-file-line > .blob-code-inner[data-code-marker], td.diff-text-cell .diff-text .diff-text-inner';
-export const diffCells = 'td.js-file-line, td.diff-text-cell';
-export const diffMetadata = tables + ', .js-file, [data-file-path], [data-line-anchor], .blob-num';
+const markedCell = 'td[data-diff-cell="text"]';
+const tables = `table.js-diff-table, table[data-diff-anchor], table[aria-label^="Diff for: "], table:has(> tbody > tr > ${markedCell})`;
+const source = `td.js-file-line > .blob-code-inner[data-code-marker], td.diff-text-cell .diff-text .diff-text-inner, ${markedCell} [data-diff-text-inner]`;
+export const diffCells = `td.js-file-line, td.diff-text-cell, ${markedCell}, [data-diff-header-wrapper] h3`;
+export const diffMetadata = tables + ', .js-file, [data-file-path], [data-line-anchor], [data-diff-cell], .blob-num';
 const tokenCache = new WeakMap();
 
 // Both the classic and React PR viewers support individual commits.
@@ -14,9 +15,12 @@ export function isPullDiff(path) {
 
 function filePath(table) {
   const classic = table.closest(".js-file");
-  return classic?.dataset.tagsearchPath ?? classic?.querySelector(".file-header[data-path]")?.dataset.path
+  const region = table.closest('[role="region"], [id^="diff-"]');
+  const path = classic?.dataset.tagsearchPath ?? classic?.querySelector(".file-header[data-path]")?.dataset.path
     ?? table.closest("[data-file-path]")?.dataset.filePath
-    ?? table.getAttribute("aria-label")?.match(/^Diff for: (.+)$/)?.[1];
+    ?? table.getAttribute("aria-label")?.match(/^Diff for: (.+)$/)?.[1]
+    ?? region?.querySelector("[data-diff-header-wrapper] h3 code")?.textContent;
+  return path?.replace(/[\u200e\u200f\u2066-\u2069]/g, "").trim();
 }
 
 // In unified view one context cell belongs to both versions. In split view each
@@ -24,16 +28,27 @@ function filePath(table) {
 function lineNumbers(cell) {
   const td = cell.closest("td");
   const row = td.parentElement;
-  const numbers = [...row.querySelectorAll(":scope > .blob-num, :scope > .diff-line-number")];
+  if (td.matches(markedCell)) {
+    const lines = [0, 0];
+    // Each split cell owns one side. A unified context cell can have both gutters.
+    if (row.querySelectorAll(`:scope > ${markedCell}`).length === 1) {
+      for (const gutter of row.querySelectorAll(':scope > [data-diff-cell="line-number"]'))
+        lines[gutter.dataset.diffSide === "left" ? 0 : 1] = Number(gutter.dataset.lineNumber);
+    }
+    if (td.dataset.lineNumber)
+      lines[td.dataset.diffSide === "left" ? 0 : 1] = Number(td.dataset.lineNumber);
+    return lines;
+  }
+  const numbers = [...row.querySelectorAll(":scope > .blob-num, :scope > .diff-line-number, :scope > .new-diff-line-number")];
   const split = td.hasAttribute("data-split-side") || row.querySelectorAll(":scope > td.diff-text-cell").length > 1;
   if (split) {
     const line = td.dataset.lineAnchor ?? td.previousElementSibling?.id ?? "";
     const anchor = line.match(/([LR])(\d+)$/);
-    const left = td.dataset.splitSide === "left" || anchor?.[1] === "L";
+    const left = td.dataset.splitSide === "left" || td.dataset.diffSide === "left" || anchor?.[1] === "L";
     const n = Number(anchor?.[2] ?? td.previousElementSibling?.textContent);
     return left ? [n, 0] : [0, n];
   }
-  return numbers.map(num => Number(num.dataset.lineNumber ?? num.querySelector("code")?.textContent));
+  return numbers.map(num => Number(num.dataset.lineNumber ?? num.textContent));
 }
 
 export async function paintDiff(tokenizer, current) {
