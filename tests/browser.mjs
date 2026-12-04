@@ -73,6 +73,14 @@ try {
     await page.evaluate(() => history.pushState({}, "", "/phiblade/at/blob/feature/rooms/src/test.at#L2"));
     await waitFor("keyword", "struct");
     await waitFor("comment", "# hi");
+    const colors = await page.locator("#LC2").evaluate(el => {
+      const property = "--color-prettylights-syntax-keyword";
+      return ["rgb(187, 9, 61)", "rgb(251, 112, 135)"].map(color => {
+        document.documentElement.style.setProperty(property, color);
+        return getComputedStyle(el, "::highlight(phiblade-at-keyword)").color;
+      });
+    });
+    assert.deepEqual(colors, ["rgb(187, 9, 61)", "rgb(251, 112, 135)"]);
     assert((await groups()).type.includes("Po")); // token crosses a nested span
     const original = await page.locator("#LC3").textContent();
     assert.equal(original, 'get := () => "🎻<b>" # hi');

@@ -1,18 +1,18 @@
 import { build } from "esbuild";
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, readdir } from "node:fs/promises";
 
-await build({
+const bundle = await build({
   entryPoints: ["src/content.js"], outfile: "extension/content.js", bundle: true,
-  loader: { ".wasm": "base64" },
-  minify: true, target: "chrome111", platform: "browser", format: "iife",
-  define: { "process.env.VSCODE_TEXTMATE_DEBUG": "false" },
+  minify: true, target: "chrome130", platform: "browser", format: "iife", metafile: true,
 });
 await mkdir("extension/notices", { recursive: true });
-for (const [packageName, files] of Object.entries({
-  "vscode-oniguruma": ["LICENSE.txt", "NOTICES.txt"],
-  "vscode-textmate": ["LICENSE.md", "ThirdPartyNotices.txt"],
-})) {
-  for (const file of files) {
-    await copyFile(`node_modules/${packageName}/${file}`, `extension/notices/${packageName}-${file}`);
+const packages = new Set(Object.keys(bundle.metafile.inputs)
+  .map(path => path.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean));
+for (const name of packages) {
+  const directory = "node_modules/" + name;
+  const notices = (await readdir(directory)).filter(f => /license|notice/i.test(f));
+  if (!notices.length) throw new Error("Missing license notice for " + name);
+  for (const file of notices) {
+    await copyFile(`${directory}/${file}`, `extension/notices/${name.replace("/", "-")}-${file}`);
   }
 }

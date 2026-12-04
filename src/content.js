@@ -1,4 +1,3 @@
-import wasmBase64 from "vscode-oniguruma/release/onig.wasm";
 import { loadGrammar, colorFor } from "./grammar.js";
 import { atBlob, cells, readCell, embeddedLines, addRanges } from "./blob.js";
 
@@ -48,10 +47,7 @@ async function paint(version) {
   const source = contiguous ? null : embeddedLines(path, rows);
   if (!contiguous && !source) { clear(); return; }
 
-  // Decode the bundled engine only when a file actually needs it.
-  grammar ??= loadGrammar(Uint8Array.from(atob(wasmBase64), c => c.charCodeAt(0)).buffer);
-  const tokenizer = await grammar;
-  if (version !== revision) return;
+  const tokenizer = grammar ??= loadGrammar();
   const groups = new Map();
   let visible = 0;
   let sliceStart = performance.now();

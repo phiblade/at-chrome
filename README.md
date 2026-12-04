@@ -9,13 +9,13 @@ Read `.at` files on GitHub in color. The extension runs the At VS Code TextMate 
 3. Click **Load unpacked** and select the **extension** folder inside the checkout. It contains `manifest.json` and the built tokenizer.
 4. Refresh an open GitHub tab and open a `.at` file. Keywords such as `import` and `return` will pick up the theme’s keyword color.
 
-Keep that folder on disk. To update, pull the repository or replace the extracted files, click **Reload** on the extension card, and refresh the GitHub tab. Installation requires a Chrome profile that allows unpacked extensions.
+Keep that folder on disk. To update, pull the repository or replace the extracted files, click **Reload** on the extension card, and refresh the GitHub tab. Use Chrome 130 or newer in a profile that allows unpacked extensions.
 
 ## Scope and privacy
 
 Chrome grants the content script access to `https://github.com/*` so following a link into an At file also works during GitHub’s client-side navigation. Highlighting activates only on ordinary repository `blob` paths ending in `.at`. Public and signed-in private file views use the same code. Pull request diffs, editors, gists, and GitHub Enterprise hosts are outside this version.
 
-The content script carries the grammar and its Oniguruma binary together. Highlighting makes no network requests. The extension has no backend, telemetry, storage, account integration, or background service. It reads the file GitHub has already displayed and sets browser highlight ranges on its existing text. Selection, copying, and line anchors continue to use GitHub’s original DOM.
+The content script includes the grammar, a TextMate tokenizer, and a JavaScript regex engine. Highlighting makes no network requests. The extension has no backend, telemetry, storage, account integration, or background service. It reads the file GitHub has already displayed and sets browser highlight ranges on its existing text. Selection, copying, and line anchors continue to use GitHub’s original DOM.
 
 For partially mounted files, the renderer uses preceding lines from GitHub’s embedded page data when they match the visible file. It leaves unsupported views in GitHub’s own colors. Tokenization is bounded at 20,000 lines and 20,000 UTF-16 code units per line to keep large or minified files responsive.
 
@@ -35,4 +35,4 @@ The default browser test installs the actual extension in a temporary Chromium p
 
 ## Grammar and artwork
 
-`grammar/at.tmLanguage.json` is an unchanged copy of the At VS Code grammar at revision `69024dd`. Refresh it by copying `editors/vscode/syntaxes/at.tmLanguage.json` from an At checkout, updating this revision, rebuilding, and running the tests. The icons are scaled copies of the PhiBlade artwork in that extension. Runtime dependency notices ship in `extension/notices/`. [At grammar](https://github.com/phiblade/at/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/editors/vscode/syntaxes/at.tmLanguage.json) · [PhiBlade artwork](https://github.com/phiblade/at/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/editors/vscode/phiblade.jpg)
+`grammar/at.tmLanguage.json` is an unchanged copy of the At VS Code grammar at revision `69024dd`. Refresh it by copying `editors/vscode/syntaxes/at.tmLanguage.json` from an At checkout, updating this revision, rebuilding, and running the tests. The icons are scaled copies of the PhiBlade artwork in that extension. The browser engine translates one Oniguruma keep operator in the exception rule into an equivalent JavaScript lookbehind. `node tests/parity.mjs [file.at ...]` compares token boundaries and scopes with VS Code’s Oniguruma engine. Runtime dependency notices ship in `extension/notices/`. [At grammar](https://github.com/phiblade/at/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/editors/vscode/syntaxes/at.tmLanguage.json) · [PhiBlade artwork](https://github.com/phiblade/at/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/editors/vscode/phiblade.jpg)

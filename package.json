@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/grammar.test.mjs && node tests/browser.mjs",
+    "test": "node --test tests/grammar.test.mjs && node tests/parity.mjs && node tests/browser.mjs",
     "test:live": "node tests/browser.mjs --live",
     "test:harness": "node tests/browser.mjs --harness"
   },
@@ -13,6 +13,8 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "@shikijs/engine-javascript": "4.6.0",
+    "@shikijs/vscode-textmate": "10.1.0",
     "esbuild": "0.28.2",
     "playwright-core": "1.65.2",
     "vscode-oniguruma": "2.0.1",

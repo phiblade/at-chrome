@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { loadGrammar, colorFor } from "../src/grammar.js";
 import { atBlob } from "../src/blob.js";
 
-const grammar = await loadGrammar(await readFile(new URL("../node_modules/vscode-oniguruma/release/onig.wasm", import.meta.url)));
+const grammar = loadGrammar();
 
 function tokenize(lines) {
   let state = null;

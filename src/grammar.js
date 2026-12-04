@@ -1,15 +1,20 @@
-import textmate from "vscode-textmate";
-import oniguruma from "vscode-oniguruma";
+import { Registry } from "@shikijs/vscode-textmate";
+import { createJavaScriptRegexEngine, defaultJavaScriptRegexConstructor } from "@shikijs/engine-javascript";
 import grammar from "../grammar/at.tmLanguage.json" with { type: "json" };
 
-export async function loadGrammar(bytes) {
-  await oniguruma.loadWASM(bytes);
-  const registry = new textmate.Registry({
-    onigLib: Promise.resolve({
-      createOnigScanner: patterns => new oniguruma.OnigScanner(patterns),
-      createOnigString: text => new oniguruma.OnigString(text),
-    }),
-    loadGrammar: async scope => scope === grammar.scopeName ? grammar : null,
+export function loadGrammar() {
+  const engine = createJavaScriptRegexEngine({
+    regexConstructor(pattern) {
+      // Oniguruma's keep operator consumes whitespace but starts the token at '!'.
+      // JavaScript can express this one upstream rule with a variable-length lookbehind.
+      const keep = String.raw`(?<=\))[ \t]*\K!(?!=)`;
+      const behind = String.raw`(?<=\)[ \t]*)!(?!=)`;
+      return defaultJavaScriptRegexConstructor(pattern.replace(keep, behind));
+    },
+  });
+  const registry = new Registry({
+    onigLib: { createOnigScanner: engine.createScanner, createOnigString: engine.createString },
+    loadGrammar: scope => scope === grammar.scopeName ? grammar : null,
   });
   return registry.loadGrammar(grammar.scopeName);
 }
