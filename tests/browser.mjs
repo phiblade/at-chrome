@@ -51,7 +51,8 @@ try {
   }
 
   if (live) {
-    await page.goto(sample, { waitUntil: "domcontentloaded" });
+    const response = await page.goto(sample, { waitUntil: "domcontentloaded" });
+    assert.equal(response?.status(), 200, "GitHub should serve the public file");
     if (harness) await page.addStyleTag({path: extension + "colors.css"});
     await waitFor("keyword", "import");
     assert((await groups()).function.includes("fgetc"));
@@ -122,7 +123,14 @@ try {
     console.log("Blob rendering, editing, SPA navigation, virtual rows, and source preservation passed.");
   }
 } catch (error) {
-  console.error("Blob view", page.url(), "highlight groups", Object.keys(await groups()));
+  console.error("Blob view", page.url(), await page.title(), "highlight groups", Object.keys(await groups()));
+  console.error(await page.evaluate(() => ({
+    headings: [...document.querySelectorAll("h1, h2")].slice(0, 8).map(el => el.textContent.trim()),
+    cells: document.querySelectorAll('[data-testid="code-cell"]').length,
+    firstLine: document.getElementById("LC1")?.outerHTML.slice(0, 700),
+    sourceContainer: document.querySelector('[data-testid="code-cell"]')?.parentElement?.parentElement?.className,
+    embedded: !!document.querySelector('script[data-target="react-app.embeddedData"]'),
+  })));
   throw error;
 } finally {
   await context.close();
