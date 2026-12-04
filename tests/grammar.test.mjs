@@ -31,6 +31,15 @@ test("carries multiline import state and exits it at the next declaration", () =
   assert(end.some(([text, , kind]) => text === "Point" && kind === "type"));
 });
 
+test("colors the type keyword and name on field-bearing declarations", () => {
+  for (const name of ["Blah", "ecs_entities_t"]) {
+    const [header, field] = tokenize([`type ${name}:`, "  a: Int"]);
+    assert(header.some(([text, , kind]) => text === "type" && kind === "keyword"));
+    assert(header.some(([text, , kind]) => text === name && kind === "type"));
+    assert(field.some(([text, , kind]) => text === "Int" && kind === "type"));
+  }
+});
+
 test("activates on repository blob paths only", () => {
   for (const path of ["/org/repo/blob/main/a.at", "/org/repo/blob/feature/rooms/src/a%20b.at"]) assert(atBlob(path));
   for (const path of ["/org/repo/pull/1/files", "/org/repo/tree/main/a.at", "/org/repo/blob/main/README.md", "/org/repo/edit/main/a.at"]) assert(!atBlob(path));
