@@ -15,6 +15,7 @@ const context = await chromium.launchPersistentContext("", {
 });
 const base = "https://github.com/phiblade/at";
 const sample = base + "/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/examples/count-lines/main.at";
+const commit = "https://github.com/phiblade/flecs-at/commit/0c8c897ee5f53d70f90e7e185b4f7b17f9a5f33c";
 const page = await context.newPage();
 const groups = () => page.evaluate(() =>
   Object.fromEntries([...CSS.highlights].filter(([k]) => k.startsWith("phiblade-at-"))
@@ -64,6 +65,12 @@ try {
       await waitFor("function", "readLast");
       console.log("Public GitHub PR diff highlighted:", url);
     }
+    const diff = await page.goto(commit, {waitUntil: "domcontentloaded"});
+    assert.equal(diff?.status(), 200);
+    // This commit opens on a Markdown file. Select an At file to mount its diff.
+    await page.getByRole("treeitem", {name: "callback.at", exact: true}).locator("a").click();
+    await waitFor("type", "CallbackFailed");
+    console.log("Public GitHub commit diff highlighted:", commit);
   } else {
     const requests = [];
     await page.route("https://github.com/**", route => {
@@ -194,10 +201,24 @@ try {
     const inSource = await page.evaluate(() => [...CSS.highlights.get("phiblade-at-keyword")].every(
       r => r.startContainer.parentElement.closest('[data-diff-cell="text"] [data-diff-text-inner]')));
     assert(inSource);
+    // Enter a standalone commit with just a Markdown diff mounted. GitHub
+    // mounts the selected At file later, even when the URL stays the same.
+    await page.evaluate(url => history.pushState({}, "", url), commit);
+    await page.locator("#file").evaluate((el, html) => { el.innerHTML = html; },
+      modern.replace("src/game.at", "README.md").replace("struct Modern", "struct Ignored"));
+    await page.waitForFunction(() => !CSS.highlights.has("phiblade-at-keyword"));
+    await page.locator("#file").evaluate((el, html) => el.insertAdjacentHTML("beforeend", html),
+      modern.replace("src/game.at", "src/callback.at").replace("struct Modern", "struct CallbackFailed:"));
+    await waitFor("type", "CallbackFailed");
+    assert(!(await groups()).type.includes("Ignored"));
+    await page.evaluate(() => history.pushState({}, "", location.pathname + ".patch"));
+    await page.waitForFunction(() => !CSS.highlights.has("phiblade-at-keyword"));
+    await page.goBack();
+    await waitFor("type", "CallbackFailed");
     await page.locator("#file").evaluate(el => el.replaceChildren());
     await page.waitForFunction(() => !CSS.highlights.has("phiblade-at-keyword"));
     assert.equal(requests.length, 1, "the fixture should receive only its initial document request");
-    console.log("File views, PR diffs, SPA navigation, virtual rows, and source preservation passed.");
+    console.log("File views, PR and commit diffs, SPA navigation, virtual rows, and source preservation passed.");
   }
 } catch (error) {
   console.error("Blob view", page.url(), await page.title(), "highlight groups", Object.keys(await groups()));

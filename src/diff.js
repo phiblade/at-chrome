@@ -8,8 +8,8 @@ export const diffCells = `td.js-file-line, td.diff-text-cell, ${markedCell}, [da
 export const diffMetadata = tables + ', .js-file, [data-file-path], [data-line-anchor], [data-diff-cell], .blob-num';
 const tokenCache = new WeakMap();
 
-// Both the classic and React PR viewers support individual commits.
-export function isPullDiff(path) {
+export function isDiffPage(path) {
+  if (/^\/[^/]+\/[^/]+\/commit\/[a-f\d]{7,64}\/?$/i.test(path)) return true;
   return /^\/[^/]+\/[^/]+\/pull\/\d+\/(?:(?:files|changes)(?:\/[a-f\d]{7,64})?|commits\/[a-f\d]{7,64})\/?$/.test(path);
 }
 

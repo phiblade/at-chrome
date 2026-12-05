@@ -1,4 +1,4 @@
-import { isPullDiff } from "../src/diff.js";
+import { isDiffPage } from "../src/diff.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -45,9 +45,12 @@ test("activates on repository blob paths only", () => {
   for (const path of ["/org/repo/pull/1/files", "/org/repo/tree/main/a.at", "/org/repo/blob/main/README.md", "/org/repo/edit/main/a.at"]) assert(!atBlob(path));
 });
 
-test("recognizes PR diffs and per-commit diffs", () => {
+test("recognizes PR and standalone commit diffs", () => {
   for (const suffix of ["files", "files/", "changes", "changes/12ab34c", "commits/12ab34c"])
-    assert(isPullDiff("/org/repo/pull/12/" + suffix));
-  for (const path of ["/org/repo/pull/12", "/org/repo/pull/12/commits", "/org/repo/issues/12", "/org/repo/pulls/files"])
-    assert(!isPullDiff(path));
+    assert(isDiffPage("/org/repo/pull/12/" + suffix));
+  assert(isDiffPage("/phiblade/flecs-at/commit/0c8c897ee5f53d70f90e7e185b4f7b17f9a5f33c"));
+  assert(isDiffPage("/org/repo/commit/12ab34c/"));
+  for (const path of ["/org/repo/commits/main", "/org/repo/commit/12ab34c.diff",
+                      "/org/repo/commit/12ab34c.patch", "/org/repo/pull/12", "/org/repo/pull/12/commits", "/org/repo/issues/12", "/org/repo/pulls/files"])
+    assert(!isDiffPage(path));
 });

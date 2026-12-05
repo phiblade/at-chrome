@@ -1,6 +1,6 @@
 import { loadGrammar, colorFor } from "./grammar.js";
 import { atBlob, cells, readCell, embeddedLines, addRanges } from "./blob.js";
-import { isPullDiff, diffCells, diffMetadata, paintDiff } from "./diff.js";
+import { isDiffPage, diffCells, diffMetadata, paintDiff } from "./diff.js";
 
 const prefix = "phiblade-at-";
 let watched = cells;
@@ -39,7 +39,7 @@ function schedule() {
 }
 
 async function paint(version) {
-  if (isPullDiff(path)) {
+  if (isDiffPage(path)) {
     const groups = await paintDiff(grammar ??= loadGrammar(), () => version === revision);
     if (groups && version === revision) publish(groups);
     return;
@@ -97,7 +97,7 @@ function navigate() {
   pending = 0;
   cache = [];
   clear();
-  watched = isPullDiff(path) ? diffCells : cells;
+  watched = isDiffPage(path) ? diffCells : cells;
   if (watched === cells && !atBlob(path)) return;
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true,
     attributeFilter: ["data-line-number", "data-file-path", "data-tagsearch-path", "aria-label", "data-line-anchor",
