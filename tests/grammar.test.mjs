@@ -54,3 +54,23 @@ test("recognizes PR and standalone commit diffs", () => {
                       "/org/repo/commit/12ab34c.patch", "/org/repo/pull/12", "/org/repo/pull/12/commits", "/org/repo/issues/12", "/org/repo/pulls/files"])
     assert(!isDiffPage(path));
 });
+
+test("highlights current aliases, module paths, enum values and allocator calls", () => {
+  const [alias, qualifiedType, enumHeader, call, allocators] = tokenize([
+    'alias run = $engine.systems.step',
+    'alias Handle = $engine.types.Handle',
+    'enum Direction:',
+    'answer := valueof(Direction.South)',
+    'free(alloc(42)); realloc(ptr, 2); stdlib.free(ptr)',
+  ]);
+  const has = (tokens, text, scope) => tokens.some(([value, kind]) => value === text && kind === scope);
+  assert(has(alias, "alias", "storage.type.alias.at"));
+  assert(has(alias, "$engine.systems", "entity.name.namespace.at"));
+  assert(has(qualifiedType, "Handle", "entity.name.type.at"));
+  assert(has(qualifiedType, "$engine.types", "entity.name.namespace.at"));
+  assert(has(enumHeader, "Direction", "entity.name.type.enum.at"));
+  assert(has(call, "valueof", "support.function.builtin.at"));
+  assert(has(allocators, "alloc", "entity.name.function.at"));
+  assert(has(allocators, "free", "entity.name.function.at"));
+  assert(has(allocators, "realloc", "support.function.builtin.at"));
+});
