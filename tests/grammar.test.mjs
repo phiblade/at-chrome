@@ -41,8 +41,8 @@ test("colors the type keyword and name on field-bearing declarations", () => {
 });
 
 test("activates on repository blob paths only", () => {
-  for (const path of ["/org/repo/blob/main/a.at", "/org/repo/blob/feature/rooms/src/a%20b.at"]) assert(atBlob(path));
-  for (const path of ["/org/repo/pull/1/files", "/org/repo/tree/main/a.at", "/org/repo/blob/main/README.md", "/org/repo/edit/main/a.at"]) assert(!atBlob(path));
+  for (const path of ["/org/repo/blob/main/a.at", "/org/repo/blob/main/a.ati", "/org/repo/blob/feature/rooms/src/a%20b.at"]) assert(atBlob(path));
+  for (const path of ["/org/repo/pull/1/files", "/org/repo/tree/main/a.at", "/org/repo/blob/main/README.md", "/org/repo/blob/main/a.ati.c", "/org/repo/edit/main/a.at"]) assert(!atBlob(path));
 });
 
 test("recognizes PR and standalone commit diffs", () => {
@@ -73,4 +73,49 @@ test("highlights current aliases, module paths, enum values and allocator calls"
   assert(has(allocators, "alloc", "entity.name.function.at"));
   assert(has(allocators, "free", "entity.name.function.at"));
   assert(has(allocators, "realloc", "support.function.builtin.at"));
+});
+
+test("scopes import lists, contextual from, and paths without leaking into other code", () => {
+  const [star, mixed, named, , member, rename, source, statement, loop] = tokenize([
+    'import * from "./geometry"',
+    'import * as geo, Point, measure as distance from "../geometry" # step',
+    'import from as start from "ranges"',
+    'import',
+    '    * as io, # from "comment"',
+    '    puts as print,',
+    'from "stdio"',
+    'from := print("from")',
+    'for n from 0 to 5:',
+  ]);
+  const has = (line, word, color) => assert(line.some(([value, , kind]) => value === word && kind === color), word);
+  has(star, "*", "keyword");
+  has(star, "from", "keyword");
+  has(mixed, "geo", "namespace");
+  has(mixed, "Point", "type");
+  has(mixed, "distance", "property");
+  has(mixed, '"../geometry"', "string");
+  has(mixed, "# step", "comment");
+  has(named, "from", "property");
+  has(named, "from", "keyword");
+  has(member, "io", "namespace");
+  has(member, '# from "comment"', "comment");
+  has(rename, "print", "property");
+  has(source, "from", "keyword");
+  has(statement, "print", "function");
+  assert(!statement.some(([text, , kind]) => text === "from" && kind === "keyword"));
+  assert(loop.some(([text, scope]) => text === "from" && scope === "keyword.control.loop.at"));
+});
+
+test("distinguishes generic declarations, deferred inputs, and interface bodies", () => {
+  const [header, generic, input, call, stub] = tokenize([
+    'header "example.h"', 'id := <item>(x: item) => x', 'n := ?initial',
+    'read()?', 'size := (x: Int): Int => ...',
+  ]);
+  const has = (line, word, name) => assert(line.some(([value, scope]) => value === word && scope === name), word);
+  has(header, "header", "keyword.control.header.at");
+  has(generic, "id", "entity.name.function.at");
+  has(generic, "item", "entity.name.type.parameter.at");
+  has(input, "initial", "variable.other.placeholder.at");
+  has(call, "?", "keyword.operator.exception.at");
+  has(stub, "...", "keyword.operator.interface.at");
 });

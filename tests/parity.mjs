@@ -19,7 +19,11 @@ const files = process.argv.slice(2);
 const sources = [
   ["language constructs", [
     "import game.world as w", "import flecs:", "    Entity,", "    World",
-    "struct Player: health: ~I64", "type Action = (I64): I64 throws Broken",
+    'import * from "./geometry"', 'import * as geo, Point, distance as d from "./geometry"',
+    'import from as start from "ranges"', "import", "    * as io,", "    puts, # print",
+    'from "stdio"', "from := 5", 'header "cpu.h"', 'size := (x: Int): Int => ...',
+    "identity := <T>(value: T) => value", "n: ~I64 := ?initial", "initial = 4",
+    "struct Player: health: ~I64", "alias Action = (I64): I64 throws Broken",
     "enum Code from 0 to 10 by 2:", '    Name = "😄"', "render := (actor: ~w.Actor@): Void =>",
     "    for i from n to (limit + 1) by 2:", "        actors[i] @= @actor",
     "    move(actor)!", "    move(actor)  !: *: cleanup()", "    move(actor) != 0",
