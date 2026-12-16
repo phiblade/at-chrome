@@ -1,19 +1,19 @@
 # At syntax for GitHub
 
-Read `.at` files on GitHub in color. The extension runs the At VS Code TextMate grammar in your browser and uses GitHub’s theme colors. Open a source file, a commit, or the **Files changed** tab of a pull request. [Example file](https://github.com/phiblade/at/blob/main/examples/count-lines/main.at) · [Example PR diff](https://github.com/phiblade/at/pull/11/files#diff-06f5937b9a21388d804b4311fc864b2ebd7c0fea863f5fff8e8dfc25313366e6)
+Read At source (`.at`) and generated interfaces (`.ati`) on GitHub in color. The extension runs the At VS Code TextMate grammar in your browser and uses GitHub’s theme colors. Open a source file, a commit, or the **Files changed** tab of a pull request. [Example file](https://github.com/phiblade/at/blob/main/examples/point-demo/src/main.at) · [Example PR diff](https://github.com/phiblade/at/pull/50/files)
 
 ## Install in Chrome
 
 1. Clone this repository or download and extract its ZIP. [Download ZIP](https://github.com/phiblade/at-chrome/archive/refs/heads/main.zip)
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select the **extension** folder inside the checkout. It contains `manifest.json` and the built tokenizer.
-4. Refresh an open GitHub tab and open a `.at` file. Keywords such as `import` and `return` will pick up the theme’s keyword color.
+4. Refresh an open GitHub tab and open a `.at` file. In `import * as geo, Point from "./geometry"`, check the keyword color on `import`, `as` and `from`, the namespace color on `geo`, and the string color on the path.
 
 Keep that folder on disk. To update, pull the repository or replace the extracted files, click **Reload** on the extension card, and refresh the GitHub tab. Use Chrome 130 or newer in a profile that allows unpacked extensions.
 
 ## Scope and privacy
 
-Chrome grants the content script access to `https://github.com/*` so following a link into an At file also works during GitHub’s client-side navigation. It colors ordinary `.at` file views and the changed lines and surrounding context in unified and split diffs on commits and pull requests. Public and signed-in private repositories use the same code. GitHub keeps its own colors for diff markers, review comments, and other file types.
+Chrome grants the content script access to `https://github.com/*` so following a link into an At file also works during GitHub’s client-side navigation. It colors ordinary `.at` and `.ati` file views and the changed lines and surrounding context in unified and split diffs on commits and pull requests. Public and signed-in private repositories use the same code. GitHub keeps its own colors for diff markers, review comments, and other file types.
 
 The content script includes the grammar, a TextMate tokenizer, and a JavaScript regex engine. Highlighting makes no network requests. The extension has no backend, telemetry, storage, account integration, or background service. It reads the file GitHub has already displayed and sets browser highlight ranges on its existing text. Selection, copying, and line anchors continue to use GitHub’s original DOM.
 
@@ -35,4 +35,4 @@ The default browser test installs the actual extension in a temporary Chromium p
 
 ## Grammar and artwork
 
-`grammar/at.tmLanguage.json` is an unchanged copy of the At VS Code grammar at revision `c27ad54`. Refresh it by copying `editors/vscode/syntaxes/at.tmLanguage.json` from an At checkout, updating this revision, rebuilding, and running the tests. The icons are scaled copies of the PhiBlade artwork in that extension. The browser engine translates one Oniguruma keep operator in the exception rule into an equivalent JavaScript lookbehind. `node tests/parity.mjs [file.at ...]` compares token boundaries and scopes with VS Code’s Oniguruma engine. Runtime dependency notices ship in `extension/notices/`. [At grammar](https://github.com/phiblade/at/blob/c27ad542414eec3a5b5298fd7026fc3f673bf0fb/editors/vscode/syntaxes/at.tmLanguage.json) · [PhiBlade artwork](https://github.com/phiblade/at/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/editors/vscode/phiblade.jpg)
+`grammar/at.tmLanguage.json` is an unchanged copy of the At VS Code grammar at revision `e7c1f48`. Refresh it by copying `editors/vscode/syntaxes/at.tmLanguage.json` from an At checkout, updating this revision, rebuilding, and running the tests. The icons are scaled copies of the PhiBlade artwork in that extension. The browser engine translates one Oniguruma keep operator in the exception rule into an equivalent JavaScript lookbehind. `node tests/parity.mjs [file.at ...]` compares token boundaries and scopes with VS Code’s Oniguruma engine. Runtime dependency notices ship in `extension/notices/`. [At grammar](https://github.com/phiblade/at/blob/e7c1f482670ff3d4150a04ba1c5c90991636c61c/editors/vscode/syntaxes/at.tmLanguage.json) · [PhiBlade artwork](https://github.com/phiblade/at/blob/69024ddc1c058dce9ca350bcdfdb0e58969c1650/editors/vscode/phiblade.jpg)

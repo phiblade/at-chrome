@@ -26,7 +26,7 @@ const waitFor = (kind, text) => page.waitForFunction(([kind, text]) =>
 const rows = lines => '<div aria-hidden="true"><div class="react-code-lines">' + lines.map(([n, html]) =>
   `<div class="react-code-line-contents"><div id="LC${n}" data-testid="code-cell" data-line-number="${n}">${html}</div></div>`
 ) .join("") + '</div></div>';
-const example = rows([[1, "import stdio"], [2, "struct <span>Po</span>int: x: I64"],
+const example = rows([[1, 'import * as io, puts from "stdio"'], [2, "struct <span>Po</span>int: x: I64"],
   [3, 'get := () => "🎻&lt;b&gt;" # hi'], [4, ""]]);
 
 const diagnostics = await context.newCDPSession(page);
@@ -88,6 +88,9 @@ try {
     await page.evaluate(() => history.pushState({}, "", "/phiblade/at/blob/feature/rooms/src/test.at#L2"));
     await waitFor("keyword", "struct");
     await waitFor("comment", "# hi");
+    await waitFor("keyword", "from");
+    await waitFor("namespace", "io");
+    await waitFor("property", "puts");
     const colors = await page.locator("#LC2").evaluate(el => {
       const property = "--color-prettylights-syntax-keyword";
       return ["rgb(187, 9, 61)", "rgb(251, 112, 135)"].map(color => {
@@ -192,11 +195,15 @@ try {
       + gutter("left", 5) + codeCell("left", 5, "    OldMember,", "-")
       + gutter("right", 7) + codeCell("right", 7, "    NewMember,", "+") + "</tr>";
     await page.locator("#file").evaluate((el, html) => { el.innerHTML = html; },
-      section("src/example.at", hunk + addition(1, "import math") + addition(2, "") + addition(3, "struct Sample:") + pair)
+      section("src/example.at", hunk + addition(1, "import") + addition(2, "    * as geo, Point,")
+        + addition(3, 'from "./geometry"') + addition(4, "struct Sample:") + pair)
+      + section("src/math.ati", addition(1, "size := (n: I64): I64 => ..."))
       + section("src/plain.c", addition(1, "struct Ignored")));
     await waitFor("type", "Sample");
     const adapted = await groups();
     assert(adapted.keyword.includes("import") && adapted.type.includes("NewMember"));
+    assert(adapted.namespace.includes("geo") && adapted.keyword.includes("from"));
+    assert(adapted.keyword.includes("...") && adapted.function.includes("size"));
     assert(!["OldMember", "Ignored", "Hunk"].some(name => adapted.type.includes(name)));
     const inSource = await page.evaluate(() => [...CSS.highlights.get("phiblade-at-keyword")].every(
       r => r.startContainer.parentElement.closest('[data-diff-cell="text"] [data-diff-text-inner]')));

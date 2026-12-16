@@ -56,7 +56,7 @@ export async function paintDiff(tokenizer, current) {
   let sliceStart = performance.now();
   let count = 0;
   for (const table of document.querySelectorAll(tables)) {
-    if (!filePath(table)?.endsWith(".at")) continue;
+    if (!/\.ati?$/.test(filePath(table))) continue;
     const states = [null, null];
     const previous = [0, 0];
     for (const cell of table.querySelectorAll(source)) {

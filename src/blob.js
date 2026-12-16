@@ -1,7 +1,7 @@
 export const cells = '.react-code-lines [data-testid="code-cell"][data-line-number], .react-code-lines .react-file-line[id^="LC"], td.js-file-line[id^="LC"]';
 
 export function atBlob(path) {
-  return /^\/[^/]+\/[^/]+\/blob\/.+\/[^/]+\.at$/.test(path);
+  return /^\/[^/]+\/[^/]+\/blob\/.+\/[^/]+\.ati?$/.test(path);
 }
 
 export function readCell(cell) {

@@ -31,7 +31,8 @@ export function colorFor(scopes) {
     if (scope.startsWith("support.type.") || scope.startsWith("entity.name.type")) return "type";
     if (scope.startsWith("entity.name.function") || scope.startsWith("support.function.")) return "function";
     if (scope.startsWith("entity.name.namespace")) return "namespace";
-    if (scope.startsWith("variable.other.property")) return "property";
+    if (scope.startsWith("variable.other.property") || scope === "variable.other.import.at" ||
+        scope === "variable.other.placeholder.at") return "property";
   }
   return null;
 }
