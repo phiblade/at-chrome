@@ -119,3 +119,15 @@ test("distinguishes generic declarations, deferred inputs, and interface bodies"
   has(call, "?", "keyword.operator.exception.at");
   has(stub, "...", "keyword.operator.interface.at");
 });
+
+test("recognizes all four single-arm handlers without consuming placeholders or products", () => {
+  for (const op of ["?*:", "!*:", "?_:", "!_:"]) {
+    for (const gap of [" ", ""]) {
+      const [line] = tokenize([`read()${gap}${op} fallback()`]);
+      assert(line.some(([token, scope]) => token === op && scope === "keyword.operator.exception.at"), op);
+    }
+  }
+  const [placeholder, multiply] = tokenize(["n := ?_count", "read()?*2"]);
+  assert(placeholder.some(([t, scope]) => t === "_count" && scope === "variable.other.placeholder.at"));
+  assert(multiply.some(([t, scope]) => t === "*" && scope === "keyword.operator.arithmetic.at"));
+});

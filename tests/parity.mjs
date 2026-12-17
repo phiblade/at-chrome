@@ -27,6 +27,8 @@ const sources = [
     "enum Code from 0 to 10 by 2:", '    Name = "😄"', "render := (actor: ~w.Actor@): Void =>",
     "    for i from n to (limit + 1) by 2:", "        actors[i] @= @actor",
     "    move(actor)!", "    move(actor)  !: *: cleanup()", "    move(actor) != 0",
+    "    move(actor) !*: cleanup()", "    move(actor) ?*:", "    read() ?_: 0", "    read() !_: 0",
+    "    read()!_: 42", "    n := ?_count", "    read()?*2",
     "    unless ok: panic Broken{}", "    flags := 0xff | 0o10", "    spawn(..parts)?",
     '    print("😄\\n") # punctuation !: @=', '    byte := b"\\x0a"', '    rune := c"\\u{1234}"',
   ]],
